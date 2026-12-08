@@ -5,4 +5,31 @@ for arg in "$@"; do
     args+=("$(printf "%s" "$arg" | sed "s|@BUILTIN_TESTLISTS|$TESTS|g")")
 done
 
+# Check ping upfront and warn if Tempest run will fail due to lack of ping capability
+if [[ " ${args[*]:1} " == *" run "* ]]; then
+    ping_err=$(ping -c1 -w1 127.0.0.1 2>&1 >/dev/null)
+    case $? in
+        0) fix= ;;
+        126) fix="The snap can only run ping when its network-observe interface is connected:
+
+    sudo snap connect tempest:network-observe" ;;
+        # core26's ping has no file capabilities, so an unprivileged user can only
+        # ping when net.ipv4.ping_group_range includes their group.
+        *) fix="Allow unprivileged ping for your group (current net.ipv4.ping_group_range: $(cat /proc/sys/net/ipv4/ping_group_range)):
+
+    sudo sysctl -w net.ipv4.ping_group_range=\"$(id -g) $(id -g)\"
+
+To keep it across reboots, put the same setting in a file under /etc/sysctl.d/." ;;
+    esac
+    if [[ -n $fix ]]; then
+        cat >&2 <<EOF
+WARNING: ping does not work inside the tempest snap:
+$(printf '%s\n' "$ping_err" | sed 's/^/    /')
+Tests that check connectivity with ping (e.g. test_network_basic_ops) will
+report reachable servers as unreachable.
+$fix
+EOF
+    fi
+fi
+
 exec "${args[@]}"

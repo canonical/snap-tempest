@@ -83,6 +83,23 @@ tempest run --smoke
 ```
 For more information please refer to the [Tempest QuickStart] and [python-tempestconf] documentation.
 
+## Allowing ping
+Some network tests use `ping` to check that servers are reachable.
+The snap can only run `ping` while its `network-observe` interface is connected (which is auto for an installation from the snap store):
+
+    sudo snap connect tempest:network-observe
+
+From the `core26` base, the `ping` inside the snap has no `cap_net_raw` capability, so a regular user can only
+ping when the host's `net.ipv4.ping_group_range` sysctl includes their group. Many hosts default to `1 0`, which
+allows no group. In that case `tempest run` prints a warning, and the connectivity checks fail as if the servers
+were unreachable.
+
+To allow ping for your group:
+
+    sudo sysctl -w net.ipv4.ping_group_range="$(id -g) $(id -g)"
+
+To keep the setting across reboots, add it to a file under `/etc/sysctl.d/`.
+
 ## Test Lists
 The tempest snap provides a set of pre-defined test lists with different profiles
 and a mechanism to specify them easily.
