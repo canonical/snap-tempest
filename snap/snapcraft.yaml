@@ -45,7 +45,7 @@ parts:
     source-type: git
     # 'source-tag' and 'python-packages' are automatically generated and managed by
     # tools/update_snapcraft.py, and therefore, should not be manually modified.
-    source-tag: 2024.1-last
+    source-tag: 46.3.0
     python-packages:
     - oslo.utils<10.0.0
     - testtools<2.8.1
